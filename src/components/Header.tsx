@@ -8,7 +8,7 @@ interface HeaderProps {
 }
 
 export default function Header({ activeView, onViewChange, userEmail }: HeaderProps) {
-  const [isSignedIn, setIsSignedIn] = useState(true); // Default to true using the user email from metadata, or let them toggle
+  const [isSignedIn, setIsSignedIn] = useState(false); // Default to false so they are not auto-signed in, but can toggle
 
   const navItems = [
     { label: 'Why Work at Visa', view: 'why-work' as ViewType },
