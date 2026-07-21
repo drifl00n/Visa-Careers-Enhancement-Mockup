@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface RoadmapStep {
   id: number;
@@ -10,6 +11,7 @@ interface RoadmapStep {
 }
 
 export default function RecruitingView() {
+  const { t } = useLanguage();
   const [activeStep, setActiveStep] = useState<number>(1);
 
   const steps: RoadmapStep[] = [
@@ -79,9 +81,9 @@ export default function RecruitingView() {
     <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-10 animate-fade-in" id="recruiting-view-root">
       {/* Page Header */}
       <div className="border-b border-border-subtle pb-6 mb-8 text-center md:text-left">
-        <h1 className="font-headline text-3xl text-visa-blue font-extrabold mb-2">Our Hiring Journey</h1>
+        <h1 className="font-headline text-3xl text-visa-blue font-extrabold mb-2">{t('recruiting_title')}</h1>
         <p className="text-sm text-text-secondary max-w-xl">
-          We want you to succeed. Here is a transparent, interactive guide to our recruitment roadmap and interview steps.
+          {t('recruiting_subtitle')}
         </p>
       </div>
 
@@ -196,7 +198,7 @@ export default function RecruitingView() {
             <div>
               <h3 className="font-headline text-base font-bold mb-3 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-visa-gold">lightbulb</span>
-                Recruiting Tips
+                {t('recruiting_tip_title')}
               </h3>
               <p className="text-xs text-white/80 leading-relaxed mb-4">
                 Get ready to shine in your evaluations with these recommended strategic mindsets.
@@ -205,15 +207,15 @@ export default function RecruitingView() {
                 <li className="flex gap-2 items-start text-xs leading-relaxed">
                   <span className="material-symbols-outlined text-visa-gold text-sm mt-0.5">tips_and_updates</span>
                   <div>
-                    <strong className="block text-white font-bold">Explain Your Thinking</strong>
-                    <span className="text-white/85">We care about your methodology, architectural trade-offs, and design thinking.</span>
+                    <strong className="block text-white font-bold">{t('tip_1_title')}</strong>
+                    <span className="text-white/85">{t('tip_1_desc')}</span>
                   </div>
                 </li>
                 <li className="flex gap-2 items-start text-xs leading-relaxed">
                   <span className="material-symbols-outlined text-visa-gold text-sm mt-0.5">tips_and_updates</span>
                   <div>
-                    <strong className="block text-white font-bold">Value Inclusion & Security</strong>
-                    <span className="text-white/85">Highlight experience designing accessible, safe, and highly robust payment systems.</span>
+                    <strong className="block text-white font-bold">{t('tip_2_title')}</strong>
+                    <span className="text-white/85">{t('tip_2_desc')}</span>
                   </div>
                 </li>
               </ul>

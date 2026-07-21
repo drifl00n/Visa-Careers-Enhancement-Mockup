@@ -1,11 +1,14 @@
 import React from 'react';
 import { ViewType } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 
 interface WhyWorkViewProps {
   onViewChange: (view: ViewType) => void;
 }
 
 export default function WhyWorkView({ onViewChange }: WhyWorkViewProps) {
+  const { t } = useLanguage();
+
   return (
     <div className="animate-fade-in" id="why-work-view-root">
       {/* Hero Section */}
@@ -21,17 +24,17 @@ export default function WhyWorkView({ onViewChange }: WhyWorkViewProps) {
         <div className="relative z-10 max-w-[1280px] mx-auto px-6 md:px-10 w-full">
           <div className="max-w-lg bg-white/10 backdrop-blur-md p-6 md:p-8 rounded-lg border border-white/20 shadow-lg">
             <h1 className="font-sans text-3xl md:text-4xl text-white font-extrabold mb-4 leading-tight">
-              Everywhere You Want to Be.
+              {t('why_work_title')}
             </h1>
             <p className="text-sm md:text-base text-white/95 mb-6 leading-relaxed font-medium">
-              Join the world's leader in digital payments and help us build a more inclusive economy for everyone, everywhere.
+              {t('why_work_subtitle')}
             </p>
             <button
               onClick={() => onViewChange('jobs')}
               className="bg-visa-gold text-visa-blue font-bold text-xs px-6 py-3 rounded hover:bg-yellow-400 transition-all flex items-center gap-2 group w-fit cursor-pointer shadow-md"
               id="hero-explore-btn"
             >
-              Explore Opportunities
+              {t('nav_search_jobs')}
               <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">
                 arrow_forward
               </span>
@@ -81,10 +84,10 @@ export default function WhyWorkView({ onViewChange }: WhyWorkViewProps) {
         <div className="max-w-[1280px] mx-auto px-6 md:px-10">
           <div className="text-center mb-10">
             <h2 className="font-headline text-2xl md:text-3xl text-visa-blue font-bold mb-2">
-              Benefits That Move You
+              {t('benefits_title')}
             </h2>
             <p className="text-sm text-text-secondary max-w-xl mx-auto">
-              Healthy, happy, and supported teams. We design competitive global packages that safeguard wellness and inspire.
+              {t('benefits_subtitle')}
             </p>
           </div>
 
@@ -143,24 +146,25 @@ export default function WhyWorkView({ onViewChange }: WhyWorkViewProps) {
             {/* Narrative text (top) */}
             <div className="max-w-4xl mx-auto text-center md:text-left">
               <h2 className="font-headline text-2xl md:text-3xl text-visa-blue font-bold mb-4">
-                Fueling Your Career Journey
+                {t('growth_title')}
               </h2>
-              <p className="text-sm text-text-secondary mb-8 leading-relaxed max-w-2xl">
-                Career development at Visa is designed to help you reach your full potential. We provide access to high-fidelity global learning academies, mentorship circles, and inter-departmental mobility paths.
-              </p>
+              <div className="text-sm text-text-secondary mb-8 leading-relaxed max-w-2xl space-y-4">
+                <p>{t('growth_desc_1')}</p>
+                <p>{t('growth_desc_2')}</p>
+              </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left max-w-3xl">
                 <div className="flex gap-3 items-start bg-white p-4 rounded-lg border border-border-subtle shadow-2xs">
                   <span className="material-symbols-outlined text-visa-gold text-xl shrink-0">check_circle</span>
                   <div>
-                    <h4 className="font-sans text-sm font-bold text-visa-blue">Tuition Reimbursement</h4>
+                    <h4 className="font-sans text-sm font-bold text-visa-blue">{t('tuition_badge')}</h4>
                     <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">Financing support for technical courses and global business degrees.</p>
                   </div>
                 </div>
                 <div className="flex gap-3 items-start bg-white p-4 rounded-lg border border-border-subtle shadow-2xs">
                   <span className="material-symbols-outlined text-visa-gold text-xl shrink-0">check_circle</span>
                   <div>
-                    <h4 className="font-sans text-sm font-bold text-visa-blue">Global Mobility</h4>
+                    <h4 className="font-sans text-sm font-bold text-visa-blue">{t('rotation_badge')}</h4>
                     <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">Access international office transfer corridors to work in 200+ territories.</p>
                   </div>
                 </div>
@@ -207,14 +211,14 @@ export default function WhyWorkView({ onViewChange }: WhyWorkViewProps) {
                   className="bg-visa-gold text-visa-blue font-bold text-xs px-6 py-3 rounded hover:bg-yellow-400 transition-all cursor-pointer"
                   id="cta-search-btn"
                 >
-                  Search All Jobs
+                  {t('nav_search_jobs')}
                 </button>
                 <button
                   onClick={() => onViewChange('submit-interest')}
                   className="border border-white text-white font-bold text-xs px-6 py-3 rounded hover:bg-white/10 transition-all cursor-pointer"
                   id="cta-join-community-btn"
                 >
-                  Join Talent Community
+                  {t('nav_submit_interest')}
                 </button>
               </div>
             </div>

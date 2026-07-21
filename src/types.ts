@@ -1,4 +1,4 @@
-export type ViewType = 'jobs' | 'why-work' | 'submit-interest' | 'eeo' | 'recruiting';
+export type ViewType = 'jobs' | 'why-work' | 'submit-interest' | 'eeo' | 'recruiting' | 'profile';
 
 export interface Job {
   id: string;

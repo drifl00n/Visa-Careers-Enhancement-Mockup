@@ -1,13 +1,16 @@
 import React from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function EEOView() {
+  const { t } = useLanguage();
+
   return (
     <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-10 animate-fade-in" id="eeo-view-root">
       {/* Header Banner */}
       <div className="border-b border-border-subtle pb-6 mb-8">
-        <h1 className="font-headline text-3xl text-visa-blue font-extrabold mb-2">Equal Employment Opportunity Policy</h1>
+        <h1 className="font-headline text-3xl text-visa-blue font-extrabold mb-2">{t('eeo_title')}</h1>
         <p className="text-sm text-text-secondary max-w-xl">
-          We believe in a diverse, inclusive, and equitable workforce where everyone is empowered to succeed without bias.
+          {t('eeo_subtitle')}
         </p>
       </div>
 
@@ -17,13 +20,13 @@ export default function EEOView() {
           <section className="bg-white border border-border-subtle p-6 rounded-lg">
             <h2 className="font-headline text-lg text-visa-blue font-bold mb-3 flex items-center gap-2">
               <span className="material-symbols-outlined text-visa-blue">gavel</span>
-              Our Commitment
+              {t('eeo_policy_title')}
             </h2>
             <p className="text-xs text-text-secondary leading-relaxed mb-4">
-              Visa is an Equal Opportunity Employer. All qualified candidates will receive equal evaluation for openings without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, physical or mental disability, protected veteran status, or any other characteristic protected under regional law.
+              {t('eeo_desc_1')}
             </p>
             <p className="text-xs text-text-secondary leading-relaxed">
-              We base all hire and promotional assessments solely on personal merit, skills, integrity, and operational requirements. We strive to maintain workplaces free of harassment and discrimination.
+              {t('eeo_desc_2')}
             </p>
           </section>
 

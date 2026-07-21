@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { ViewType } from '../types';
+import { useLanguage } from '../context/LanguageContext';
+import { LANGUAGES } from '../translations';
+import { useAuth } from '../context/AuthContext';
 
 interface HeaderProps {
   activeView: ViewType;
@@ -7,15 +10,17 @@ interface HeaderProps {
   userEmail?: string;
 }
 
-export default function Header({ activeView, onViewChange, userEmail }: HeaderProps) {
-  const [isSignedIn, setIsSignedIn] = useState(false); // Default to false so they are not auto-signed in, but can toggle
+export default function Header({ activeView, onViewChange }: HeaderProps) {
+  const { isSignedIn, userProfile, signIn, signOut } = useAuth();
+  const [isLangOpen, setIsLangOpen] = useState(false);
+  const { language, setLanguage, t } = useLanguage();
 
   const navItems = [
-    { label: 'Why Work at Visa', view: 'why-work' as ViewType },
-    { label: 'Search for Jobs', view: 'jobs' as ViewType },
-    { label: 'Submit Interest', view: 'submit-interest' as ViewType },
-    { label: 'Recruiting Process', view: 'recruiting' as ViewType },
-    { label: 'EEO', view: 'eeo' as ViewType },
+    { label: t('nav_why_work'), view: 'why-work' as ViewType },
+    { label: t('nav_search_jobs'), view: 'jobs' as ViewType },
+    { label: t('nav_submit_interest'), view: 'submit-interest' as ViewType },
+    { label: t('nav_recruiting'), view: 'recruiting' as ViewType },
+    { label: t('nav_eeo'), view: 'eeo' as ViewType },
   ];
 
   return (
@@ -34,28 +39,79 @@ export default function Header({ activeView, onViewChange, userEmail }: HeaderPr
 
         {/* User Actions / Sign In */}
         <div className="flex items-center gap-4">
-          {isSignedIn && userEmail ? (
-            <div className="flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full border border-white/20">
-              <span className="material-symbols-outlined text-visa-gold text-base">account_circle</span>
-              <span className="text-[11px] text-white font-medium max-w-[110px] truncate hidden sm:inline">
-                {userEmail}
+          {/* Language Selection Custom Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setIsLangOpen(!isLangOpen)}
+              className="bg-white/10 text-white border border-white/20 px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer flex items-center gap-1.5 hover:bg-white/20 transition-all select-none"
+              id="lang-selector-btn"
+              type="button"
+            >
+              <span className="text-sm">{LANGUAGES.find(l => l.code === language)?.flag}</span>
+              <span className="hidden md:inline text-[11px] font-bold tracking-wide">
+                {LANGUAGES.find(l => l.code === language)?.name}
               </span>
+              <span className="material-symbols-outlined text-[14px]">expand_more</span>
+            </button>
+            {isLangOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsLangOpen(false)}></div>
+                <div className="absolute right-0 mt-1.5 w-40 bg-white border border-border-subtle rounded shadow-lg z-50 p-1 flex flex-col gap-0.5 animate-fade-in">
+                  {LANGUAGES.map((lang) => (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => {
+                        setLanguage(lang.code);
+                        setIsLangOpen(false);
+                      }}
+                      className={`flex items-center gap-2 px-3 py-2 text-xs text-left rounded cursor-pointer transition-colors ${
+                        language === lang.code
+                          ? 'bg-visa-blue/10 text-visa-blue font-extrabold'
+                          : 'text-text-secondary hover:bg-surface-neutral hover:text-visa-blue'
+                      }`}
+                    >
+                      <span>{lang.flag}</span>
+                      <span>{lang.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          {isSignedIn ? (
+            <div className="flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full border border-white/20">
               <button 
-                onClick={() => setIsSignedIn(false)}
+                onClick={() => onViewChange('profile')}
+                className="flex items-center gap-1.5 hover:text-visa-gold text-white transition-colors"
+                title="Go to profile"
+              >
+                <span className="material-symbols-outlined text-visa-gold text-base">account_circle</span>
+                <span className="text-[11px] font-medium max-w-[110px] truncate hidden sm:inline">
+                  {userProfile.name || userProfile.email}
+                </span>
+              </button>
+              <span className="text-white/30 hidden sm:inline">|</span>
+              <button 
+                onClick={signOut}
                 className="text-[10px] text-white/70 hover:text-visa-gold font-semibold underline transition-colors"
                 id="sign-out-btn"
               >
-                Sign Out
+                {t('sign_out')}
               </button>
             </div>
           ) : (
             <button
-              onClick={() => setIsSignedIn(true)}
-              className="bg-visa-gold text-visa-blue px-3 py-1 rounded font-bold text-[11px] hover:bg-yellow-400 transition-all active:scale-95 flex items-center gap-1"
+              onClick={() => {
+                signIn('tester1@test.com', 'test1');
+                onViewChange('profile');
+              }}
+              className="bg-visa-gold text-visa-blue px-3 py-1.5 rounded font-bold text-[11px] hover:bg-yellow-400 transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
               id="sign-in-btn"
             >
               <span className="material-symbols-outlined text-xs">login</span>
-              Sign In
+              {t('sign_in')}
             </button>
           )}
         </div>

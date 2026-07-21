@@ -6,11 +6,14 @@ import WhyWorkView from './components/WhyWorkView';
 import SubmitInterestView from './components/SubmitInterestView';
 import EEOView from './components/EEOView';
 import RecruitingView from './components/RecruitingView';
+import ProfileView from './components/ProfileView';
 import DisqusSection from './components/DisqusSection';
 import { ViewType } from './types';
+import { useLanguage } from './context/LanguageContext';
 
 export default function App() {
   const [activeView, setActiveView] = useState<ViewType>('jobs');
+  const { t } = useLanguage();
 
   // When view changes, scroll smoothly to top
   useEffect(() => {
@@ -30,6 +33,8 @@ export default function App() {
         return <EEOView />;
       case 'recruiting':
         return <RecruitingView />;
+      case 'profile':
+        return <ProfileView />;
       default:
         return <JobsView onViewChange={setActiveView} />;
     }
@@ -39,15 +44,17 @@ export default function App() {
   const getViewTitle = () => {
     switch (activeView) {
       case 'jobs':
-        return 'Careers & Jobs';
+        return t('nav_search_jobs');
       case 'why-work':
-        return 'Why Work At Visa';
+        return t('nav_why_work');
       case 'submit-interest':
-        return 'Submit Interest';
+        return t('nav_submit_interest');
       case 'eeo':
-        return 'Equal Employment Opportunity';
+        return t('nav_eeo');
       case 'recruiting':
-        return 'Recruiting Process';
+        return t('nav_recruiting');
+      case 'profile':
+        return t('nav_profile') || 'My Profile';
       default:
         return 'Visa Careers';
     }
@@ -56,7 +63,7 @@ export default function App() {
   // Common Discussion config for synchronized discussion threads across all views
   const commonDisqusConfig = {
     id: 'visa-careers-portal-common-discussion',
-    title: 'Visa Careers Portal Common Discussion',
+    title: t('comments_title'),
     url: 'https://visa-careers-replica.com/discussion-embed-thread',
   };
 
@@ -66,7 +73,6 @@ export default function App() {
       <Header 
         activeView={activeView} 
         onViewChange={setActiveView} 
-        userEmail="loongqingfeng@gmail.com"
       />
 
       {/* Main View Container */}

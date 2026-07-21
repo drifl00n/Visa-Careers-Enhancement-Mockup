@@ -1,17 +1,32 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Job, ViewType } from '../types';
-import { INITIAL_JOBS, COUNTRIES, TIME_TYPES, WORKPLACE_TYPES } from '../data';
+import { INITIAL_JOBS, COUNTRIES, TIME_TYPES, WORKPLACE_TYPES, REGIONS, COUNTRY_TO_REGION } from '../data';
+import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 
 interface JobsViewProps {
   onViewChange: (view: ViewType) => void;
 }
 
 export default function JobsView({ onViewChange }: JobsViewProps) {
+  const { t } = useLanguage();
   const [keyword, setKeyword] = useState('');
   const [searchTerm, setSearchTerm] = useState(''); // Only updates on Search click
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
+  const [locationTab, setLocationTab] = useState<'country' | 'region'>('country');
+  const [locationSearch, setLocationSearch] = useState('');
   const [selectedTimeTypes, setSelectedTimeTypes] = useState<string[]>([]);
   const [selectedWorkplaceTypes, setSelectedWorkplaceTypes] = useState<string[]>([]);
+
+  // Filtered countries based on selected regions/continents
+  const filteredCountriesByRegion = useMemo(() => {
+    let list = COUNTRIES;
+    if (selectedRegions.length > 0) {
+      list = list.filter(c => selectedRegions.includes(COUNTRY_TO_REGION[c]));
+    }
+    return list;
+  }, [selectedRegions]);
   
   // Modals / Dropdowns visibility
   const [activeModal, setActiveModal] = useState<'location' | 'timeType' | 'workplaceType' | null>(null);
@@ -21,6 +36,23 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
   const [isApplying, setIsApplying] = useState(false);
   const [applySuccess, setApplySuccess] = useState(false);
   const [applyForm, setApplyForm] = useState({ name: '', email: '', resume: '' });
+
+  const { isSignedIn, userProfile, signIn } = useAuth();
+
+  // Pre-populate application form when signed in
+  useEffect(() => {
+    if (selectedJob) {
+      if (isSignedIn) {
+        setApplyForm({
+          name: userProfile.name,
+          email: userProfile.email,
+          resume: userProfile.resume,
+        });
+      } else {
+        setApplyForm({ name: '', email: '', resume: '' });
+      }
+    }
+  }, [selectedJob, isSignedIn, userProfile]);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -37,9 +69,11 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
         job.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
         job.refCode.toLowerCase().includes(searchTerm.toLowerCase());
 
-      // Country filter
+      // Country / Region filter
       const matchesLocation =
-        selectedLocations.length === 0 || selectedLocations.includes(job.country);
+        (selectedLocations.length === 0 && selectedRegions.length === 0) ||
+        selectedLocations.includes(job.country) ||
+        (COUNTRY_TO_REGION[job.country] && selectedRegions.includes(COUNTRY_TO_REGION[job.country]));
 
       // Time Type filter
       const matchesTimeType =
@@ -51,7 +85,7 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
 
       return matchesKeyword && matchesLocation && matchesTimeType && matchesWorkplaceType;
     });
-  }, [searchTerm, selectedLocations, selectedTimeTypes, selectedWorkplaceTypes]);
+  }, [searchTerm, selectedLocations, selectedRegions, selectedTimeTypes, selectedWorkplaceTypes]);
 
   // Paginated list
   const paginatedJobs = useMemo(() => {
@@ -69,6 +103,7 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
 
   const clearAllFilters = () => {
     setSelectedLocations([]);
+    setSelectedRegions([]);
     setSelectedTimeTypes([]);
     setSelectedWorkplaceTypes([]);
     setKeyword('');
@@ -79,6 +114,13 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
   const toggleLocation = (country: string) => {
     setSelectedLocations((prev) =>
       prev.includes(country) ? prev.filter((c) => c !== country) : [...prev, country]
+    );
+    setCurrentPage(1);
+  };
+
+  const toggleRegion = (region: string) => {
+    setSelectedRegions((prev) =>
+      prev.includes(region) ? prev.filter((r) => r !== region) : [...prev, region]
     );
     setCurrentPage(1);
   };
@@ -119,13 +161,13 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
           <div className="flex items-center gap-3 text-text-secondary">
             <span className="material-symbols-outlined text-visa-blue">info</span>
             <p className="text-sm font-medium">
-              We're an Equal Opportunity Employer.{' '}
+              {t('eeo_subtitle')}{' '}
               <button 
                 onClick={() => onViewChange('eeo')} 
                 className="text-visa-blue font-bold hover:underline"
                 id="header-eeo-link"
               >
-                Learn more about our EEO statement
+                {t('learn_more')}
               </button>
             </p>
           </div>
@@ -145,7 +187,7 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 className="w-full pl-12 pr-4 py-3.5 bg-surface-neutral border border-border-subtle rounded focus:outline-hidden focus:border-visa-blue text-sm text-[#1b1b20]"
-                placeholder="Search for jobs, keywords, department, or REF code..."
+                placeholder={t('search_keyword_placeholder')}
                 id="job-keyword-input"
               />
             </div>
@@ -155,7 +197,7 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
               id="job-search-submit-btn"
             >
               <span className="material-symbols-outlined text-base">search</span>
-              Search
+              {t('search_button')}
             </button>
           </form>
 
@@ -165,40 +207,150 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setActiveModal(activeModal === 'location' ? null : 'location')}
+                onClick={() => {
+                  if (activeModal === 'location') {
+                    setActiveModal(null);
+                  } else {
+                    setActiveModal('location');
+                    setLocationSearch('');
+                  }
+                }}
                 className={`w-full bg-white border px-4 py-2.5 flex justify-between items-center rounded text-xs font-semibold cursor-pointer transition-all ${
-                  selectedLocations.length > 0
+                  (selectedLocations.length + selectedRegions.length) > 0
                     ? 'border-visa-blue text-visa-blue bg-visa-blue/5'
                     : 'border-border-subtle text-text-secondary hover:border-visa-blue'
                 }`}
                 id="filter-location-btn"
               >
                 <span>
-                  Location {selectedLocations.length > 0 ? `(${selectedLocations.length})` : ''}
+                  {t('filter_location')} {(selectedLocations.length + selectedRegions.length) > 0 ? `(${selectedLocations.length + selectedRegions.length})` : ''}
                 </span>
                 <span className="material-symbols-outlined text-outline">expand_more</span>
               </button>
               {activeModal === 'location' && (
-                <div className="absolute left-0 mt-2 w-64 bg-white border border-border-subtle rounded-md shadow-lg z-30 p-4 animate-fade-in">
-                  <div className="flex justify-between items-center pb-2 mb-2 border-b border-border-subtle">
-                    <span className="font-bold text-xs text-visa-blue">Select Countries</span>
-                    <button onClick={() => setSelectedLocations([])} className="text-[10px] text-text-secondary hover:underline">
-                      Clear
+                <div className="absolute left-0 mt-2 w-72 bg-white border border-border-subtle rounded-lg shadow-lg z-30 p-4 animate-fade-in">
+                  <div className="flex justify-between items-center pb-2 mb-3 border-b border-border-subtle">
+                    <span className="font-bold text-xs text-visa-blue">{t('filter_by_location_title')}</span>
+                    <button 
+                      onClick={() => {
+                        setSelectedLocations([]);
+                        setSelectedRegions([]);
+                        setLocationSearch('');
+                      }} 
+                      className="text-[10px] text-text-secondary hover:underline cursor-pointer"
+                    >
+                      {t('clear_all')}
                     </button>
                   </div>
-                  <div className="max-h-48 overflow-y-auto space-y-2">
-                    {COUNTRIES.map((country) => (
-                      <label key={country} className="flex items-center gap-2 text-xs text-on-surface cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={selectedLocations.includes(country)}
-                          onChange={() => toggleLocation(country)}
-                          className="rounded border-border-subtle text-visa-blue focus:ring-visa-blue"
-                        />
-                        {country}
-                      </label>
-                    ))}
+                  
+                  {/* Two tabs */}
+                  <div className="flex border-b border-border-subtle mb-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLocationTab('country');
+                        setLocationSearch('');
+                      }}
+                      className={`flex-1 text-center pb-1.5 text-[11px] font-bold border-b-2 cursor-pointer transition-all ${
+                        locationTab === 'country'
+                          ? 'border-visa-blue text-visa-blue font-extrabold'
+                          : 'border-transparent text-text-secondary hover:text-visa-blue'
+                      }`}
+                    >
+                      {t('by_country_tab')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLocationTab('region');
+                        setLocationSearch('');
+                      }}
+                      className={`flex-1 text-center pb-1.5 text-[11px] font-bold border-b-2 cursor-pointer transition-all ${
+                        locationTab === 'region'
+                          ? 'border-visa-blue text-visa-blue font-extrabold'
+                          : 'border-transparent text-text-secondary hover:text-visa-blue'
+                      }`}
+                    >
+                      {t('by_region_tab')}
+                    </button>
                   </div>
+
+                  {/* Search field inside the location dropdown */}
+                  <div className="relative mb-3">
+                    <span className="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none">
+                      <span className="material-symbols-outlined text-text-secondary text-base">search</span>
+                    </span>
+                    <input
+                      type="text"
+                      placeholder={locationTab === 'country' ? t('search_countries_placeholder') : t('search_regions_placeholder')}
+                      value={locationSearch}
+                      onChange={(e) => setLocationSearch(e.target.value)}
+                      className="w-full pl-8 pr-7 py-1.5 bg-surface-neutral border border-border-subtle rounded text-xs focus:outline-hidden focus:ring-1 focus:ring-visa-blue focus:border-visa-blue"
+                    />
+                    {locationSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setLocationSearch('')}
+                        className="absolute inset-y-0 right-0 flex items-center pr-2 text-text-secondary hover:text-visa-blue cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm">close</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {locationTab === 'country' ? (
+                    <div className="max-h-48 overflow-y-auto space-y-2 pr-1 scrollbar-thin">
+                      {filteredCountriesByRegion.filter(c => c.toLowerCase().includes(locationSearch.toLowerCase())).length > 0 ? (
+                        filteredCountriesByRegion.filter(c => c.toLowerCase().includes(locationSearch.toLowerCase())).map((country) => {
+                          const count = INITIAL_JOBS.filter(j => j.country === country).length;
+                          return (
+                            <label key={country} className="flex items-center justify-between text-xs text-on-surface cursor-pointer select-none hover:bg-surface-neutral/50 p-1 rounded">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedLocations.includes(country)}
+                                  onChange={() => toggleLocation(country)}
+                                  className="rounded border-border-subtle text-visa-blue focus:ring-visa-blue cursor-pointer"
+                                />
+                                <span>{country}</span>
+                              </div>
+                              <span className="text-[10px] text-text-secondary bg-surface-neutral px-1.5 py-0.5 rounded-full">{count}</span>
+                            </label>
+                          );
+                        })
+                      ) : (
+                        <div className="text-center py-4 text-xs text-text-secondary">
+                          {t('no_matching_countries')}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto space-y-2 pr-1 scrollbar-thin">
+                      {REGIONS.filter(r => r.toLowerCase().includes(locationSearch.toLowerCase())).length > 0 ? (
+                        REGIONS.filter(r => r.toLowerCase().includes(locationSearch.toLowerCase())).map((region) => {
+                          const count = INITIAL_JOBS.filter(j => COUNTRY_TO_REGION[j.country] === region).length;
+                          return (
+                            <label key={region} className="flex items-center justify-between text-xs text-on-surface cursor-pointer select-none hover:bg-surface-neutral/50 p-1 rounded">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedRegions.includes(region)}
+                                  onChange={() => toggleRegion(region)}
+                                  className="rounded border-border-subtle text-visa-blue focus:ring-visa-blue cursor-pointer"
+                                />
+                                <span>{region}</span>
+                              </div>
+                              <span className="text-[10px] text-text-secondary bg-surface-neutral px-1.5 py-0.5 rounded-full">{count}</span>
+                            </label>
+                          );
+                        })
+                      ) : (
+                        <div className="text-center py-4 text-xs text-text-secondary">
+                          {t('no_matching_regions')}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -216,16 +368,16 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
                 id="filter-time-btn"
               >
                 <span>
-                  Time Type {selectedTimeTypes.length > 0 ? `(${selectedTimeTypes.length})` : ''}
+                  {t('filter_time_type')} {selectedTimeTypes.length > 0 ? `(${selectedTimeTypes.length})` : ''}
                 </span>
                 <span className="material-symbols-outlined text-outline">expand_more</span>
               </button>
               {activeModal === 'timeType' && (
                 <div className="absolute left-0 mt-2 w-56 bg-white border border-border-subtle rounded-md shadow-lg z-30 p-4 animate-fade-in">
                   <div className="flex justify-between items-center pb-2 mb-2 border-b border-border-subtle">
-                    <span className="font-bold text-xs text-visa-blue">Select Time Type</span>
+                    <span className="font-bold text-xs text-visa-blue">{t('filter_time_type')}</span>
                     <button onClick={() => setSelectedTimeTypes([])} className="text-[10px] text-text-secondary hover:underline">
-                      Clear
+                      {t('clear_all')}
                     </button>
                   </div>
                   <div className="space-y-2">
@@ -258,16 +410,16 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
                 id="filter-workplace-btn"
               >
                 <span>
-                  Workplace {selectedWorkplaceTypes.length > 0 ? `(${selectedWorkplaceTypes.length})` : ''}
+                  {t('filter_workplace_type')} {selectedWorkplaceTypes.length > 0 ? `(${selectedWorkplaceTypes.length})` : ''}
                 </span>
                 <span className="material-symbols-outlined text-outline">expand_more</span>
               </button>
               {activeModal === 'workplaceType' && (
                 <div className="absolute left-0 mt-2 w-56 bg-white border border-border-subtle rounded-md shadow-lg z-30 p-4 animate-fade-in">
                   <div className="flex justify-between items-center pb-2 mb-2 border-b border-border-subtle">
-                    <span className="font-bold text-xs text-visa-blue">Select Workplace</span>
+                    <span className="font-bold text-xs text-visa-blue">{t('filter_workplace_type')}</span>
                     <button onClick={() => setSelectedWorkplaceTypes([])} className="text-[10px] text-text-secondary hover:underline">
-                      Clear
+                      {t('clear_all')}
                     </button>
                   </div>
                   <div className="space-y-2">
@@ -294,19 +446,19 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
               id="filter-clear-all-btn"
             >
               <span className="material-symbols-outlined text-sm">filter_alt_off</span>
-              Clear Filters
+              {t('clear_all')}
             </button>
           </div>
         </div>
 
-        {/* Content Layout: 2 Columns */}
-        <div className="flex flex-col lg:flex-row gap-8">
+        {/* Content Layout */}
+        <div className="space-y-6">
           {/* Main Job Listings Well */}
-          <div className="flex-grow space-y-6">
+          <div className="space-y-6">
             {/* Header statistics */}
             <div className="flex justify-between items-center pb-4 border-b border-border-subtle">
               <h2 className="font-headline text-lg md:text-xl text-visa-blue font-bold">
-                {filteredJobs.length} {filteredJobs.length === 1 ? 'Job' : 'Jobs'} Found
+                {t('showing_jobs', { count: filteredJobs.length })}
               </h2>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-text-secondary">Show:</span>
@@ -371,15 +523,12 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
             ) : (
               <div className="bg-white border border-border-subtle p-12 text-center rounded-lg shadow-2xs">
                 <span className="material-symbols-outlined text-4xl text-text-secondary/50 mb-3">search_off</span>
-                <h4 className="font-bold text-visa-blue text-base">No Matching Careers Found</h4>
-                <p className="text-xs text-text-secondary mt-1">
-                  Try clearing some filters or searching for different keywords.
-                </p>
+                <h4 className="font-bold text-visa-blue text-base">{t('no_jobs_found')}</h4>
                 <button
                   onClick={clearAllFilters}
                   className="mt-4 bg-visa-blue text-white px-5 py-2 rounded text-xs font-bold hover:bg-opacity-90 transition-all"
                 >
-                  Reset Filters
+                  {t('reset_all_filters')}
                 </button>
               </div>
             )}
@@ -429,12 +578,11 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
             )}
           </div>
 
-          {/* Sidebar Column */}
-          <aside className="w-full lg:w-[320px] shrink-0 space-y-6">
-            {/* Why Work here */}
-            <div className="bg-white border border-border-subtle rounded-lg p-5">
-              <h4 className="font-title text-base text-visa-blue font-bold mb-3">Why work here?</h4>
-              <div className="aspect-video mb-3 rounded overflow-hidden bg-surface-neutral">
+          {/* Promo Section: Side-by-Side Horizontal Layout */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 mt-4">
+            {/* Why Work at Visa */}
+            <div className="bg-white border border-border-subtle rounded-lg p-4 flex flex-col sm:flex-row gap-4 items-center">
+              <div className="w-full sm:w-1/3 aspect-video sm:aspect-square rounded overflow-hidden bg-surface-neutral shrink-0">
                 <img
                   className="w-full h-full object-cover"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJwPYne5l7FnbQkxzBgNP3JRf0ByID7oMZ1ZtOnBsOEsM7AqFmH0McitIIDtSdBsk9Swt4rwTkVB1NHuzTTYRrqH2gvaBrETrwGYEbIvTkl4EipenoMhMttMrlMmYpspCtyVK_Wg_1yrmNiVapXsWJ0HoloQ1Re00wbwe8M7k49frHk6MUvB9Hl8E_Y6mNnKHNNzWdEBPeHez4rsyr2aTO3hfESDPsdH6gJmrzh46XqRWasFW4v4YXaw"
@@ -442,41 +590,36 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <p className="text-xs text-text-secondary leading-relaxed mb-3">
-                If you thrive on rapid growth and enjoy working alongside positive, driven teammates, you'll feel right at home here.
-              </p>
-              <button
-                onClick={() => onViewChange('why-work')}
-                className="text-visa-blue text-xs font-bold flex items-center gap-1 hover:underline mb-4"
-                id="sidebar-why-work-read-more"
-              >
-                Read More
-                <span className="material-symbols-outlined text-sm">expand_more</span>
-              </button>
-
-              {/* Merged Ready for what's next & Submit Interest */}
-              <div className="border-t border-border-subtle pt-4 mt-2 space-y-2.5">
-                <h5 className="font-sans text-xs font-bold text-visa-blue flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm">lightbulb</span>
-                  Ready for what's next?
-                </h5>
-                <p className="text-[11px] text-text-secondary leading-relaxed">
-                  Introduce yourself to our recruiters. We'll automatically evaluate your profile for future openings.
-                </p>
-                <button
-                  onClick={() => onViewChange('submit-interest')}
-                  className="w-full bg-visa-gold text-visa-blue py-2 px-4 text-xs font-bold rounded hover:bg-yellow-400 transition-all shadow-xs text-center block"
-                  id="why-work-box-submit-interest-btn"
-                >
-                  Submit Interest
-                </button>
+              <div className="flex-grow flex flex-col justify-between h-full">
+                <div>
+                  <h4 className="font-title text-sm text-visa-blue font-bold mb-1">{t('nav_why_work')}</h4>
+                  <p className="text-[11px] text-text-secondary leading-relaxed mb-2">
+                    If you thrive on rapid growth and enjoy working alongside positive, driven teammates, you'll feel right at home here.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    onClick={() => onViewChange('why-work')}
+                    className="text-visa-blue text-[11px] font-bold flex items-center gap-0.5 hover:underline"
+                    id="sidebar-why-work-read-more"
+                  >
+                    {t('learn_more')}
+                    <span className="material-symbols-outlined text-sm">expand_more</span>
+                  </button>
+                  <button
+                    onClick={() => onViewChange('submit-interest')}
+                    className="text-visa-blue bg-visa-gold/20 text-[11px] font-extrabold px-2.5 py-1 rounded hover:bg-visa-gold/30 transition-all cursor-pointer"
+                    id="why-work-box-submit-interest-btn"
+                  >
+                    {t('nav_submit_interest')}
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Recruiting Process promo */}
-            <div className="bg-white border border-border-subtle rounded-lg p-5">
-              <h4 className="font-title text-base text-visa-blue font-bold mb-3">Recruiting Process</h4>
-              <div className="aspect-video mb-3 rounded overflow-hidden bg-surface-neutral">
+            {/* Recruiting Process Promo */}
+            <div className="bg-white border border-border-subtle rounded-lg p-4 flex flex-col sm:flex-row gap-4 items-center">
+              <div className="w-full sm:w-1/3 aspect-video sm:aspect-square rounded overflow-hidden bg-surface-neutral shrink-0">
                 <img
                   className="w-full h-full object-cover"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuA91zuJ5yPkqGON7dUwArEb-6DVmq4yZJS2yFDobsnI_tXq_BOUDsWajlnquXR39ZKVboGYubzrZtTQTtUzU39xe_lx3aOVlrhJp6BZCTxkj8grSGfQ_WvZQS90uCVR3uEzaEjr7J2K7lVJwP0fzUPK1CgIM-eNVZujBoUWcHXABc_A6heuUYkkQHqAuaFXZMVNx5rRuQdj9W-vBlLWjnIlPRKn676OtQ0_s688uIqqsi8lBbCl-9-mEA"
@@ -484,27 +627,29 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <h5 className="font-sans text-[11px] font-bold text-visa-blue mb-1 uppercase tracking-wider">
-                Your journey starts here — discover how we hire
-              </h5>
-              <p className="text-xs text-text-secondary leading-relaxed mb-3">
-                Ready to take the next step? Learn more about life at Visa, explore our hiring process and get first-hand insights by following our guides.
-              </p>
-              <button
-                onClick={() => onViewChange('recruiting')}
-                className="text-visa-blue text-xs font-bold flex items-center gap-1 hover:underline"
-                id="sidebar-recruiting-explore-btn"
-              >
-                Explore Guides
-                <span className="material-symbols-outlined text-sm">open_in_new</span>
-              </button>
+              <div className="flex-grow flex flex-col justify-between h-full">
+                <div>
+                  <h4 className="font-title text-sm text-visa-blue font-bold mb-1">{t('nav_recruiting')}</h4>
+                  <p className="text-[11px] text-text-secondary leading-relaxed mb-2">
+                    Learn more about life at Visa, explore our hiring process, and get first-hand preparation checklists.
+                  </p>
+                </div>
+                <button
+                  onClick={() => onViewChange('recruiting')}
+                  className="text-visa-blue text-[11px] font-bold flex items-center gap-0.5 hover:underline w-fit"
+                  id="sidebar-recruiting-explore-btn"
+                >
+                  Explore Guides
+                  <span className="material-symbols-outlined text-sm">open_in_new</span>
+                </button>
+              </div>
             </div>
-          </aside>
+          </div>
         </div>
       </div>
 
       {/* About Section */}
-      <section className="bg-surface-neutral py-12 border-t border-border-subtle mt-10">
+      <section className="bg-surface-neutral py-10 border-t border-border-subtle mt-6">
         <div className="max-w-[1280px] mx-auto px-6 md:px-10 grid grid-cols-1 gap-6">
           <div className="max-w-2xl">
             <h2 className="font-headline text-lg md:text-xl text-visa-blue font-bold mb-4">About Us</h2>
@@ -564,16 +709,15 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
               {applySuccess ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-10 animate-fade-in" id="apply-success-alert">
                   <span className="material-symbols-outlined text-green-600 text-5xl mb-4">check_circle</span>
-                  <h4 className="font-bold text-visa-blue text-lg">Application Submitted Successfully!</h4>
+                  <h4 className="font-bold text-visa-blue text-lg">{t('profile_submitted_title')}</h4>
                   <p className="text-sm text-text-secondary max-w-sm mt-2 leading-relaxed">
-                    Thank you for applying for the <strong>{selectedJob.title}</strong> role (Ref: {selectedJob.refCode}).
-                    Our recruitment team will review your credentials and contact you shortly.
+                    {t('apply_success_message')}
                   </p>
                 </div>
               ) : (
                 <>
                   <div>
-                    <h4 className="font-bold text-sm text-visa-blue mb-2">Job Description</h4>
+                    <h4 className="font-bold text-sm text-visa-blue mb-2">{t('job_description')}</h4>
                     <p className="text-xs text-text-secondary leading-relaxed bg-surface-neutral p-4 rounded border border-border-subtle">
                       {selectedJob.description}
                     </p>
@@ -590,10 +734,32 @@ export default function JobsView({ onViewChange }: JobsViewProps) {
                   </div>
 
                   <form onSubmit={handleApplySubmit} className="border-t border-border-subtle pt-6 space-y-4">
-                    <h4 className="font-bold text-sm text-visa-blue mb-3 flex items-center gap-1.5">
+                    <h4 className="font-bold text-sm text-visa-blue mb-1 flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-base">person</span>
                       Quick Apply Form
                     </h4>
+
+                    {/* Pre-populate status info */}
+                    {isSignedIn ? (
+                      <div className="bg-green-50 border border-green-200 text-green-700 rounded-md p-2.5 flex items-center gap-2 mb-3 animate-fade-in text-[11px]">
+                        <span className="material-symbols-outlined text-sm">check_circle</span>
+                        <span>Pre-filled from your signed-in <strong>Candidate Profile</strong>.</span>
+                      </div>
+                    ) : (
+                      <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-md p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3 animate-fade-in text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-sm text-yellow-600">lightbulb</span>
+                          <span>Sign in to auto-fill these fields from your candidate profile.</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => signIn('tester1@test.com', 'test1')}
+                          className="text-[10px] bg-visa-blue text-white px-2 py-1 rounded font-bold hover:bg-opacity-95 self-start sm:self-center cursor-pointer transition-all active:scale-95 whitespace-nowrap"
+                        >
+                          Auto Sign In
+                        </button>
+                      </div>
+                    )}
 
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs text-visa-blue font-semibold" htmlFor="apply_name">
