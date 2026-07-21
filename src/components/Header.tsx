@@ -25,6 +25,30 @@ export default function Header({ activeView, onViewChange }: HeaderProps) {
 
   return (
     <header className="bg-visa-blue sticky top-0 z-50 transition-all duration-300 shadow-md flex flex-col" id="app-header">
+      {/* Heuristics & Original Source Reference Banner */}
+      <div className="bg-[#0a1740] border-b-2 border-visa-gold border-l-4 border-l-visa-gold text-[11px] md:text-xs py-2.5 px-6 md:px-10 text-white/95 shadow-inner" id="heuristics-banner">
+        <div className="max-w-[1280px] mx-auto flex flex-col gap-1.5">
+          {/* Row 1: Original Website */}
+          <div className="flex items-center gap-1.5 flex-row">
+            <span className="font-bold text-visa-gold">Original Website:</span>
+            <a 
+              href="https://visa.wd5.myworkdayjobs.com/Visa" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="text-white hover:text-visa-gold font-extrabold underline inline-flex items-center gap-0.5 transition-colors whitespace-nowrap"
+            >
+              Visa Careers
+              <span className="material-symbols-outlined text-[9px] leading-none select-none">open_in_new</span>
+            </a>
+          </div>
+          {/* Row 2: Nielsen’s Heuristics Improved */}
+          <div className="leading-relaxed text-white/80 flex flex-wrap items-center gap-1">
+            <span className="font-bold text-visa-gold">Nielsen’s Heuristics Improved:</span>
+            <span>Recognition rather than recall, Flexibility and Efficiency of use, and Aesthetics and Minimalist Design</span>
+          </div>
+        </div>
+      </div>
+
       {/* Top Bar: Brand & User Profile */}
       <div className="w-full px-6 md:px-10 h-16 max-w-[1280px] mx-auto flex justify-between items-center">
         {/* Brand Logo */}
