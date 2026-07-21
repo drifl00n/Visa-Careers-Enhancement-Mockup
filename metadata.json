@@ -1,0 +1,6 @@
+{
+  "name": "Visa Careers Portal",
+  "description": "Replica of the Visa Careers Portal including job search, Why Work at Visa, Recruiting Process, EEO Policies, and Submit Interest screens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

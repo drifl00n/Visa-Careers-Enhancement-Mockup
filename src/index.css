@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --color-visa-blue: #121C64;
+  --color-visa-gold: #FCC015;
+  --color-surface-neutral: #F6F7F8;
+  --color-border-subtle: #E2E4E9;
+  --color-text-primary: #121C64;
+  --color-text-secondary: #5C6166;
+  --color-background: #fbf8ff;
+
+  --font-sans: "Hanken Grotesk", "Inter", system-ui, sans-serif;
+  --font-display: "Hanken Grotesk", "Inter", system-ui, sans-serif;
+  --font-headline: "Hanken Grotesk", "Inter", system-ui, sans-serif;
+  --font-title: "Hanken Grotesk", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: "Hanken Grotesk", "Inter", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Glass card / custom glassmorphism */
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.visa-gradient {
+  background: linear-gradient(135deg, #121C64 0%, #000544 100%);
+}
+
+.bento-item {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.2s ease;
+}
+
+.bento-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0px 4px 12px rgba(18, 28, 100, 0.05);
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
